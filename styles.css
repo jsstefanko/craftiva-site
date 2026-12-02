@@ -982,10 +982,19 @@ h3 {
 }
 
 .piece-price {
-  margin-bottom: 25px;
+  margin-bottom: 8px;
   font-size: .84rem;
   font-weight: 600;
   letter-spacing: .07em;
+}
+
+.holiday-offer {
+  max-width: 38ch;
+  font-size: .875rem;
+}
+
+.holiday-offer strong {
+  color: var(--walnut);
 }
 
 .room__piece > p:not(.status-label):not(.piece-price) {

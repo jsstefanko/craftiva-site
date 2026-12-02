@@ -72,7 +72,7 @@ function cartPage(cart, key, sandbox, error = "") {
       ${sandbox ? "<p>Sandbox checkout. Use Square test payment details.</p>" : ""}
       <ul>${rows}</ul>
       <p>Merchandise subtotal ${money.format(subtotal / 100)}</p>
-      <p>Checkout discount ($5 per item) &minus;${money.format(discountFor(cart) / 100)}</p>
+      <p>Holiday savings ($5 per item) &minus;${money.format(discountFor(cart) / 100)}</p>
       <p>Subtotal after discount <strong>${money.format((subtotal - discountFor(cart)) / 100)}</strong></p>
       ${error ? `<p role="alert">${error}</p>` : ""}
       <form action="/checkout" method="post">
