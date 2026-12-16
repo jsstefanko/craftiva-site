@@ -109,7 +109,7 @@ The values below come from the current Square import workbook supplied on 6 Sept
 | Configuration | Two-piece set: leaf and acorn |
 | Dimensions | Leaf: approximately 9 × 8¾ inches; acorn: approximately 6¾ × 6½ inches |
 | Thickness | 15 mm (over ½ inch) |
-| Finish | Food-safe wood wax oil |
+| Finish | Wood wax oil |
 | Construction/features | Hidden neodymium magnets sealed beneath wood plugs; silicone feet |
 | Package contents | One leaf trivet and one acorn trivet in a cushioned kraft box, with thank-you card and care instructions |
 | Care and use | Hand wash only; not for cutting, food preparation, dishwasher use, direct flame, or use on a burner; remove the trivet before returning cookware to a burner or oven |
