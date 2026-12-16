@@ -6,13 +6,15 @@ const products = new Map([
 const squareVersion = "2026-11-18";
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const maxQuantity = 99;
+const promotionEndsAt = Date.parse("2027-01-17T00:00:00-05:00");
 const discountPercent = new Map([["craftiva-trivet-set", 20], ["craftiva-medal-display", 10]]);
 
 function itemDiscount(id, quantity) {
   return Math.round(products.get(id).cents * quantity * discountPercent.get(id) / 100);
 }
 
-function discountFor(cart) {
+function discountFor(cart, promotionActive = true) {
+  if (!promotionActive) return 0;
   return Array.from(cart).reduce((total, [id, quantity]) => total + itemDiscount(id, quantity), 0);
 }
 
@@ -61,7 +63,7 @@ function page(content, status = 200, extraHeaders = {}) {
   });
 }
 
-function cartPage(cart, key, sandbox, error = "") {
+function cartPage(cart, key, sandbox, error = "", promotionActive = true) {
   let subtotal = 0;
   const rows = Array.from(cart, ([id, quantity]) => {
     const { name, cents } = products.get(id);
@@ -76,8 +78,8 @@ function cartPage(cart, key, sandbox, error = "") {
       ${sandbox ? "<p>Sandbox checkout. Use Square test payment details.</p>" : ""}
       <ul>${rows}</ul>
       <p>Merchandise subtotal ${money.format(subtotal / 100)}</p>
-      <p>Holiday savings (${[cart.has("craftiva-trivet-set") ? "20% off trivet sets" : "", cart.has("craftiva-medal-display") ? "10% off medal displays" : ""].filter(Boolean).join("; ")}) &minus;${money.format(discountFor(cart) / 100)}</p>
-      <p>Subtotal after discount <strong>${money.format((subtotal - discountFor(cart)) / 100)}</strong></p>
+      ${promotionActive ? `<p>Holiday savings (${[cart.has("craftiva-trivet-set") ? "20% off trivet sets" : "", cart.has("craftiva-medal-display") ? "10% off medal displays" : ""].filter(Boolean).join("; ")}; through January 16, 2027) &minus;${money.format(discountFor(cart) / 100)}</p>` : ""}
+      <p>Subtotal after discount <strong>${money.format((subtotal - discountFor(cart, promotionActive)) / 100)}</strong></p>
       ${error ? `<p role="alert">${error}</p>` : ""}
       <form action="/checkout" method="post">
         <input type="hidden" name="products" value="${selection}">
@@ -86,7 +88,7 @@ function cartPage(cart, key, sandbox, error = "") {
       </form>`, error ? 502 : 200);
 }
 
-export function createCheckoutHandler(env, fetchSquare = fetch) {
+export function createCheckoutHandler(env, fetchSquare = fetch, now = Date.now) {
   const production = env.VERCEL_ENV === "production";
   const accessToken = production ? env.SQUARE_ACCESS_TOKEN : env.SQUARE_SANDBOX_ACCESS_TOKEN;
   const locationId = production ? env.SQUARE_LOCATION_ID : env.SQUARE_SANDBOX_LOCATION_ID;
@@ -99,6 +101,7 @@ export function createCheckoutHandler(env, fetchSquare = fetch) {
 
   return async function checkout(request) {
     const url = new URL(request.url);
+    const promotionActive = now() < promotionEndsAt;
     if (production && (
       env.SQUARE_LIVE_CHECKOUT_ENABLED !== "true" || !accessToken || !locationId ||
       !catalogIds["craftiva-trivet-set"] || !catalogIds["craftiva-medal-display"] ||
@@ -110,7 +113,7 @@ export function createCheckoutHandler(env, fetchSquare = fetch) {
     if (request.method === "GET" || request.method === "HEAD") {
       const cart = parseProducts(url.searchParams.get("products"));
       const response = cart
-        ? cartPage(cart, crypto.randomUUID(), !production)
+        ? cartPage(cart, crypto.randomUUID(), !production, "", promotionActive)
         : page('<h1>No valid items to check out</h1><p>Return to the shop and select your items again.</p>', 400);
       return request.method === "HEAD" ? new Response(null, response) : response;
     }
@@ -143,7 +146,7 @@ export function createCheckoutHandler(env, fetchSquare = fetch) {
           ? { catalog_object_id: catalogIds[id] }
           : { name, base_price_money: { amount: cents, currency: "USD" } }),
         quantity: String(quantity),
-        applied_discounts: [{ discount_uid: id }],
+        ...(promotionActive ? { applied_discounts: [{ discount_uid: id }] } : {}),
       };
     });
 
@@ -160,13 +163,13 @@ export function createCheckoutHandler(env, fetchSquare = fetch) {
           order: {
             location_id: locationId,
             line_items: lineItems,
-            discounts: Array.from(cart.keys(), (id) => ({
+            discounts: promotionActive ? Array.from(cart.keys(), (id) => ({
               uid: id,
               scope: "LINE_ITEM",
               name: id === "craftiva-trivet-set" ? "20% off trivet sets" : "10% off medal displays",
               type: "FIXED_PERCENTAGE",
               percentage: String(discountPercent.get(id)),
-            })),
+            })) : [],
             ...(production ? { pricing_options: { auto_apply_taxes: true } } : {}),
           },
           checkout_options: { ask_for_shipping_address: true },
@@ -187,8 +190,8 @@ export function createCheckoutHandler(env, fetchSquare = fetch) {
             item.base_price_money?.amount === products.get(id).cents;
         });
         if (chargedItems?.length !== cart.size || !expectedPrices.every(Boolean) ||
-          order.total_discount_money?.currency !== "USD" || order.total_discount_money?.amount !== discountFor(cart)) {
-          return cartPage(cart, key, false, "We could not confirm the order prices in Square. Please contact support@craftiva.studio.");
+          order.total_discount_money?.currency !== "USD" || order.total_discount_money?.amount !== discountFor(cart, promotionActive)) {
+          return cartPage(cart, key, false, "We could not confirm the order prices in Square. Please contact support@craftiva.studio.", promotionActive);
         }
       }
       const checkoutUrl = new URL(result.payment_link?.url);
@@ -200,7 +203,7 @@ export function createCheckoutHandler(env, fetchSquare = fetch) {
         headers: { Location: checkoutUrl.href, "Cache-Control": "no-store" },
       });
     } catch {
-      return cartPage(cart, key, !production, "Square checkout is temporarily unavailable. Please try again.");
+      return cartPage(cart, key, !production, "Square checkout is temporarily unavailable. Please try again.", promotionActive);
     }
   };
 }

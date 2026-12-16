@@ -40,3 +40,12 @@ if ("IntersectionObserver" in window) {
 } else {
   revealItems.forEach((item) => item.classList.add("is-visible"));
 }
+
+// Hide expired offers, including on pages left open past the end date.
+function updatePromotions() {
+  document.querySelectorAll("[data-promotion-ends]").forEach((offer) => {
+    offer.hidden = Date.now() >= Date.parse(offer.dataset.promotionEnds);
+  });
+}
+updatePromotions();
+setInterval(updatePromotions, 60000);

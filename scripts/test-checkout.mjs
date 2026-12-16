@@ -43,7 +43,7 @@ for (const production of [false, true]) {
         related_resources: { orders: [{ id: 'order', line_items: order.line_items,
           total_discount_money: { amount: actualDiscount, currency: 'USD' } }] },
       });
-    });
+    }, () => Date.parse("2026-12-16T12:00:00-05:00"));
     const url = `https://craftiva.studio/checkout?products=${selection}`;
     const review = await checkout(new Request(url));
     const html = await review.text();
@@ -58,3 +58,24 @@ for (const production of [false, true]) {
   }
 }
 console.log('PASS: review totals and Square discount payloads for single, multiple, mixed, and duplicate selections in preview and production.');
+
+for (const [timestamp, active] of [
+  ['2027-01-16T23:59:59-05:00', true],
+  ['2027-01-17T00:00:00-05:00', false],
+]) {
+  let payload;
+  const checkout = createCheckoutHandler({ SQUARE_SANDBOX_ACCESS_TOKEN: 'test', SQUARE_SANDBOX_LOCATION_ID: 'test' },
+    async (_url, options) => {
+      payload = JSON.parse(options.body).order;
+      return Response.json({ payment_link: { url: 'https://sandbox.square.link/u/test' } });
+    }, () => Date.parse(timestamp));
+  const review = await checkout(new Request('https://craftiva.studio/checkout?products=craftiva-medal-display:1'));
+  const html = await review.text();
+  assert.equal(html.includes('10% off medal displays'), active);
+  assert.ok(html.includes(active ? '$44.54' : '$49.49'));
+  const body = new URLSearchParams({ products: 'craftiva-medal-display:1', checkout_key: html.match(/name="checkout_key" value="([^"]+)"/)[1] });
+  assert.equal((await checkout(new Request('https://craftiva.studio/checkout', { method: 'POST', body }))).status, 303);
+  assert.equal(payload.discounts.length, active ? 1 : 0);
+  assert.equal(Boolean(payload.line_items[0].applied_discounts), active);
+}
+console.log('PASS: discounts stop at midnight Eastern after January 16, 2027.');
