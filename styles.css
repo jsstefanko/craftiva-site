@@ -2278,3 +2278,31 @@ h3 {
     transform: none;
   }
 }
+
+/* Keep promotional prices prominent and restore regular prices after the offer ends. */
+.piece-price,
+.product-page__price {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  flex-wrap: wrap;
+  font-size: 1.125rem;
+  letter-spacing: .01em;
+}
+
+.price-original {
+  text-decoration: none;
+}
+
+.is-on-sale .price-original {
+  color: #6b655e;
+  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.price-sale {
+  color: var(--walnut);
+  font-size: 1.5rem;
+  font-weight: 700;
+}

@@ -43,6 +43,11 @@ if ("IntersectionObserver" in window) {
 
 // Hide expired offers, including on pages left open past the end date.
 function updatePromotions() {
+  document.querySelectorAll("[data-sale-price-ends]").forEach((price) => {
+    const active = Date.now() < Date.parse(price.dataset.salePriceEnds);
+    price.classList.toggle("is-on-sale", active);
+    price.querySelector(".price-sale").hidden = !active;
+  });
   document.querySelectorAll("[data-promotion-ends]").forEach((offer) => {
     offer.hidden = Date.now() >= Date.parse(offer.dataset.promotionEnds);
   });
