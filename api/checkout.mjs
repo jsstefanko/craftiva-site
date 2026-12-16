@@ -6,10 +6,14 @@ const products = new Map([
 const squareVersion = "2026-11-18";
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const maxQuantity = 99;
-const discountPerItem = 500;
+const discountPercent = new Map([["craftiva-trivet-set", 20], ["craftiva-medal-display", 10]]);
+
+function itemDiscount(id, quantity) {
+  return Math.round(products.get(id).cents * quantity * discountPercent.get(id) / 100);
+}
 
 function discountFor(cart) {
-  return Array.from(cart.values()).reduce((total, quantity) => total + quantity * discountPerItem, 0);
+  return Array.from(cart).reduce((total, [id, quantity]) => total + itemDiscount(id, quantity), 0);
 }
 
 function parseProducts(value) {
@@ -72,7 +76,7 @@ function cartPage(cart, key, sandbox, error = "") {
       ${sandbox ? "<p>Sandbox checkout. Use Square test payment details.</p>" : ""}
       <ul>${rows}</ul>
       <p>Merchandise subtotal ${money.format(subtotal / 100)}</p>
-      <p>Holiday savings ($5 per item) &minus;${money.format(discountFor(cart) / 100)}</p>
+      <p>Holiday savings (${[cart.has("craftiva-trivet-set") ? "20% off trivet sets" : "", cart.has("craftiva-medal-display") ? "10% off medal displays" : ""].filter(Boolean).join("; ")}) &minus;${money.format(discountFor(cart) / 100)}</p>
       <p>Subtotal after discount <strong>${money.format((subtotal - discountFor(cart)) / 100)}</strong></p>
       ${error ? `<p role="alert">${error}</p>` : ""}
       <form action="/checkout" method="post">
@@ -133,9 +137,14 @@ export function createCheckoutHandler(env, fetchSquare = fetch) {
     }
 
     const lineItems = Array.from(cart, ([id, quantity]) => {
-      if (production) return { catalog_object_id: catalogIds[id], quantity: String(quantity) };
       const { name, cents } = products.get(id);
-      return { name, quantity: String(quantity), base_price_money: { amount: cents, currency: "USD" } };
+      return {
+        ...(production
+          ? { catalog_object_id: catalogIds[id] }
+          : { name, base_price_money: { amount: cents, currency: "USD" } }),
+        quantity: String(quantity),
+        applied_discounts: [{ discount_uid: id }],
+      };
     });
 
     try {
@@ -151,12 +160,13 @@ export function createCheckoutHandler(env, fetchSquare = fetch) {
           order: {
             location_id: locationId,
             line_items: lineItems,
-            discounts: [{
-              name: "$5 off each item",
-              scope: "ORDER",
-              type: "FIXED_AMOUNT",
-              amount_money: { amount: discountFor(cart), currency: "USD" },
-            }],
+            discounts: Array.from(cart.keys(), (id) => ({
+              uid: id,
+              scope: "LINE_ITEM",
+              name: id === "craftiva-trivet-set" ? "20% off trivet sets" : "10% off medal displays",
+              type: "FIXED_PERCENTAGE",
+              percentage: String(discountPercent.get(id)),
+            })),
             ...(production ? { pricing_options: { auto_apply_taxes: true } } : {}),
           },
           checkout_options: { ask_for_shipping_address: true },

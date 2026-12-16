@@ -18,12 +18,12 @@ const checkout = createCheckoutHandler(process.env, async (url, options) => {
 });
 
 const cases = [
-  ["Trivet", "craftiva-trivet-set:1", [["Magnetic Trivet Set: Leaf & Acorn", "1", 4495]], 500, 3995],
-  ["Medal display", "craftiva-medal-display:1", [["Solid Wood Medal Hanger Display", "1", 4949]], 500, 4449],
+  ["Trivet", "craftiva-trivet-set:1", [["Magnetic Trivet Set: Leaf & Acorn", "1", 4495]], 899, 3596],
+  ["Medal display", "craftiva-medal-display:1", [["Solid Wood Medal Hanger Display", "1", 4949]], 495, 4454],
   ["Mixed order", "craftiva-trivet-set:2,craftiva-medal-display:1", [
     ["Magnetic Trivet Set: Leaf & Acorn", "2", 4495],
     ["Solid Wood Medal Hanger Display", "1", 4949],
-  ], 1500, 12439],
+  ], 2293, 11646],
 ];
 
 for (const [label, products, expected, discount, total] of cases) {
