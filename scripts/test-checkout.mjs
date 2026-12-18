@@ -26,6 +26,8 @@ for (const production of [false, true]) {
     const checkout = createCheckoutHandler(env, async (url, options) => {
       assert.equal(new URL(url).origin, production ? 'https://connect.squareup.com' : 'https://connect.squareupsandbox.com');
       const { order } = JSON.parse(options.body);
+      if (production) assert.equal(order.pricing_options.auto_apply_taxes, false);
+      assert.equal(order.taxes, undefined);
       for (const item of order.line_items) {
         assert.equal(item.applied_discounts.length, 1);
         const id = item.applied_discounts[0].discount_uid;

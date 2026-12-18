@@ -170,7 +170,7 @@ export function createCheckoutHandler(env, fetchSquare = fetch, now = Date.now) 
               type: "FIXED_PERCENTAGE",
               percentage: String(discountPercent.get(id)),
             })) : [],
-            ...(production ? { pricing_options: { auto_apply_taxes: true } } : {}),
+            ...(production ? { pricing_options: { auto_apply_taxes: false } } : {}),
           },
           checkout_options: { ask_for_shipping_address: true },
         }),
